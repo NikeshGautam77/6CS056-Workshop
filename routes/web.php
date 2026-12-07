@@ -5,8 +5,8 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
 Route::redirect('/', '/students');
 $resources = [
- 'students' => [Student::class, ['name'=>'required|string|max:255','email'=>'required|email|max:255','phone'=>'required|string|max:20','address'=>'nullable|string|max:500','date_of_birth'=>'nullable|date']],
- 'courses' => [Course::class, ['name'=>'required|string|max:255','code'=>'required|string|max:50','description'=>'nullable|string|max:2000','duration_weeks'=>'nullable|integer|min:1','fee'=>'required|numeric|min:0']],
+ 'students' => [Student::class, ['name'=>'required|string|max:255','email'=>'required|email|max:255|unique:students,email','phone'=>'required|string|max:20','address'=>'nullable|string|max:500','date_of_birth'=>'nullable|date']],
+ 'courses' => [Course::class, ['name'=>'required|string|max:255','code'=>'required|string|max:50|unique:courses,code','description'=>'nullable|string|max:2000','duration_weeks'=>'nullable|integer|min:1','fee'=>'required|numeric|min:0']],
 ];
 foreach ($resources as $path => [$model, $rules]) {
  Route::get('/'.$path, function() use($model,$path) { $records=$model::latest()->paginate(10); return view('records.index',compact('records','path')); });
