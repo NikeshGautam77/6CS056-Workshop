@@ -1,0 +1,1 @@
+@extends('records.layout') @section('title',$record->name) @section('content')<h1>{{ $record->name }}</h1>@foreach($record->getAttributes() as $key=>$value)<p><strong>{{ ucwords(str_replace('_',' ',$key)) }}:</strong> {{ $value }}</p>@endforeach<a class="button" href="/{{ $path }}/{{ $record->id }}/edit">Edit</a> <a href="/{{ $path }}">Back</a>@endsection
