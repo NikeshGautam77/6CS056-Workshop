@@ -39,6 +39,31 @@ class RecordCrudTest extends TestCase
         $this->assertDatabaseMissing('students', ['id' => $student->id]);
     }
 
+    public function test_student_pages_render_after_routes_move_to_the_controller(): void
+    {
+        $student = Student::create([
+            'name' => 'Avery Student',
+            'email' => 'avery@example.com',
+            'phone' => '555-0100',
+        ]);
+
+        $this->get('/students')
+            ->assertOk()
+            ->assertSee('Avery Student');
+
+        $this->get('/students/create')
+            ->assertOk()
+            ->assertSee('Add Student');
+
+        $this->get("/students/{$student->id}")
+            ->assertOk()
+            ->assertSee('Avery Student');
+
+        $this->get("/students/{$student->id}/edit")
+            ->assertOk()
+            ->assertSee('Edit Student');
+    }
+
     public function test_course_can_be_created_updated_and_deleted(): void
     {
         $this->post('/courses', [
@@ -65,6 +90,31 @@ class RecordCrudTest extends TestCase
             ->assertRedirect('/courses');
 
         $this->assertDatabaseMissing('courses', ['id' => $course->id]);
+    }
+
+    public function test_course_pages_remain_available_after_student_routes_move_to_the_controller(): void
+    {
+        $course = Course::create([
+            'name' => 'Introduction to Computing',
+            'code' => 'CS101',
+            'fee' => 125,
+        ]);
+
+        $this->get('/courses')
+            ->assertOk()
+            ->assertSee('Introduction to Computing');
+
+        $this->get('/courses/create')
+            ->assertOk()
+            ->assertSee('Add Course');
+
+        $this->get("/courses/{$course->id}")
+            ->assertOk()
+            ->assertSee('Introduction to Computing');
+
+        $this->get("/courses/{$course->id}/edit")
+            ->assertOk()
+            ->assertSee('Edit Course');
     }
 
     public function test_student_validation_rejects_invalid_and_duplicate_emails(): void
