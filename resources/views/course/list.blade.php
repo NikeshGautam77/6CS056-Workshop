@@ -42,7 +42,9 @@
         </tbody>
     </table>
 
-    {{ $courses->links() }}
+    @if (method_exists($courses, 'links'))
+        {{ $courses->links() }}
+    @endif
 @else
     <p>No courses yet.</p>
 @endif

@@ -4,12 +4,20 @@ namespace Tests\Feature;
 
 use App\Models\Course;
 use App\Models\Student;
+use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
 class RecordCrudTest extends TestCase
 {
     use RefreshDatabase;
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+
+        $this->actingAs(User::factory()->create());
+    }
 
     public function test_student_can_be_created_updated_and_deleted(): void
     {
@@ -53,7 +61,7 @@ class RecordCrudTest extends TestCase
 
         $this->get('/students/create')
             ->assertOk()
-            ->assertSee('Add Student');
+            ->assertSee('Create Student');
 
         $this->get("/students/{$student->id}")
             ->assertOk()
@@ -68,17 +76,22 @@ class RecordCrudTest extends TestCase
     {
         $this->post('/courses', [
             'name' => 'Introduction to Computing',
-            'code' => 'CS101',
+            'duration' => 4,
             'fee' => '125.00',
+            'difficulty' => 'Easy',
+            'is_active' => 1,
         ])->assertRedirect('/courses');
 
-        $course = Course::where('code', 'CS101')->firstOrFail();
+        $course = Course::where('name', 'Introduction to Computing')->firstOrFail();
         $this->assertDatabaseHas('courses', ['id' => $course->id]);
+        $this->assertSame(auth()->id(), $course->user_id);
 
         $this->put("/courses/{$course->id}", [
             'name' => 'Computing Fundamentals',
-            'code' => 'CS101',
+            'duration' => 6,
             'fee' => '150.00',
+            'difficulty' => 'Medium',
+            'is_active' => 1,
         ])->assertRedirect("/courses/{$course->id}");
 
         $this->assertDatabaseHas('courses', [
@@ -94,10 +107,12 @@ class RecordCrudTest extends TestCase
 
     public function test_course_pages_remain_available_after_student_routes_move_to_the_controller(): void
     {
-        $course = Course::create([
+        $course = auth()->user()->courses()->create([
             'name' => 'Introduction to Computing',
-            'code' => 'CS101',
+            'duration' => 4,
             'fee' => 125,
+            'difficulty' => 'Easy',
+            'is_active' => 1,
         ]);
 
         $this->get('/courses')
@@ -106,7 +121,7 @@ class RecordCrudTest extends TestCase
 
         $this->get('/courses/create')
             ->assertOk()
-            ->assertSee('Add Course');
+            ->assertSee('Create Course');
 
         $this->get("/courses/{$course->id}")
             ->assertOk()
@@ -140,26 +155,20 @@ class RecordCrudTest extends TestCase
         $this->assertDatabaseCount('students', 1);
     }
 
-    public function test_course_validation_rejects_invalid_fees_and_duplicate_codes(): void
+    public function test_course_validation_rejects_invalid_fees_and_missing_fields(): void
     {
         $this->post('/courses', [
             'name' => 'Introduction to Computing',
-            'code' => 'CS101',
+            'duration' => 4,
             'fee' => '-1',
+            'difficulty' => 'Easy',
+            'is_active' => 1,
         ])->assertSessionHasErrors('fee');
 
-        Course::create([
-            'name' => 'Existing Course',
-            'code' => 'CS101',
-            'fee' => 100,
-        ]);
-
         $this->post('/courses', [
-            'name' => 'Duplicate Course',
-            'code' => 'CS101',
             'fee' => 100,
-        ])->assertSessionHasErrors('code');
+        ])->assertSessionHasErrors(['name', 'duration', 'difficulty']);
 
-        $this->assertDatabaseCount('courses', 1);
+        $this->assertDatabaseCount('courses', 0);
     }
 }
