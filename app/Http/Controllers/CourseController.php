@@ -6,9 +6,11 @@ use App\Http\Requests\StoreCourseRequest;
 use App\Http\Requests\UpdateCourseRequest;
 use App\Models\Course;
 use Illuminate\Contracts\View\View;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
+
 class CourseController extends Controller
 {
     public function index(Request $request)
@@ -20,9 +22,26 @@ class CourseController extends Controller
         return view('course.list', compact('courses'));
     }
 
+    public function search(Request $request): JsonResponse
+    {
+        $search = $request->query('search', '');
+
+        // Admin users can search all courses, normal users only their own.
+        $query = $request->user()->role === 'admin'
+            ? Course::query()
+            : $request->user()->courses();
+
+        $courses = $query
+            ->where('name', 'like', "%{$search}%")
+            ->latest()
+            ->get();
+
+        return response()->json($courses);
+    }
+
     public function create(): View
     {
-        return view('course.create', ['course' => new Course()]);
+        return view('course.create', ['course' => new Course]);
     }
 
     public function store(StoreCourseRequest $request): RedirectResponse
@@ -36,13 +55,13 @@ class CourseController extends Controller
     public function show(Course $course): View
     {
         Gate::authorize('manage-course', $course);
+
         return view('course.detail', ['course' => $course]);
     }
 
     public function edit(Course $course): View
     {
         Gate::authorize('manage-course', $course);
-
 
         return view('course.edit', ['course' => $course]);
     }

@@ -55,9 +55,10 @@ class RecordCrudTest extends TestCase
             'phone' => '555-0100',
         ]);
 
+        // The index page only returns the view; students load through Fetch.
         $this->get('/students')
             ->assertOk()
-            ->assertSee('Avery Student');
+            ->assertSee('id="student-table-body"', false);
 
         $this->get('/students/create')
             ->assertOk()
@@ -70,6 +71,96 @@ class RecordCrudTest extends TestCase
         $this->get("/students/{$student->id}/edit")
             ->assertOk()
             ->assertSee('Edit Student');
+    }
+
+    public function test_student_data_endpoint_searches_and_paginates(): void
+    {
+        foreach (range(1, 12) as $index) {
+            Student::create([
+                'name' => "Student {$index}",
+                'email' => "student{$index}@example.com",
+                'phone' => '555-01'.str_pad((string) $index, 2, '0', STR_PAD_LEFT),
+            ]);
+        }
+
+        Student::create([
+            'name' => 'John Searchable',
+            'email' => 'john.searchable@example.com',
+            'phone' => '555-0199',
+        ]);
+
+        // Page 1 holds the first 10 students of 13 total.
+        $this->getJson('/students/data?page=1')
+            ->assertOk()
+            ->assertJsonCount(10, 'students')
+            ->assertJsonPath('current_page', 1)
+            ->assertJsonPath('last_page', 2);
+
+        // Page 2 holds the remaining 3 students.
+        $this->getJson('/students/data?page=2')
+            ->assertOk()
+            ->assertJsonCount(3, 'students')
+            ->assertJsonPath('current_page', 2)
+            ->assertJsonPath('last_page', 2);
+
+        // Searching only returns matching students.
+        $this->getJson('/students/data?search=John')
+            ->assertOk()
+            ->assertJsonCount(1, 'students')
+            ->assertJsonPath('current_page', 1)
+            ->assertJsonPath('last_page', 1);
+
+        // A search without matches returns an empty result set.
+        $this->getJson('/students/data?search=does-not-exist')
+            ->assertOk()
+            ->assertJsonCount(0, 'students')
+            ->assertJsonPath('last_page', 1);
+    }
+
+    public function test_course_search_returns_only_matching_courses_owned_by_the_user(): void
+    {
+        auth()->user()->courses()->create([
+            'name' => 'Laravel Fundamentals',
+            'duration' => 8,
+            'fee' => 4500,
+            'difficulty' => 'Medium',
+            'is_active' => 1,
+        ]);
+
+        auth()->user()->courses()->create([
+            'name' => 'React Basics',
+            'duration' => 6,
+            'fee' => 3500,
+            'difficulty' => 'Easy',
+            'is_active' => 1,
+        ]);
+
+        User::factory()->create()->courses()->create([
+            'name' => 'Laravel Advanced',
+            'duration' => 10,
+            'fee' => 6000,
+            'difficulty' => 'Hard',
+            'is_active' => 1,
+        ]);
+
+        // The user only receives their own matching courses.
+        $this->getJson('/courses/search?search=laravel')
+            ->assertOk()
+            ->assertJsonCount(1)
+            ->assertJsonPath('0.name', 'Laravel Fundamentals');
+
+        // Admin users can search every course.
+        $admin = User::factory()->create(['role' => 'admin']);
+
+        $this->actingAs($admin)
+            ->getJson('/courses/search?search=laravel')
+            ->assertOk()
+            ->assertJsonCount(2);
+
+        // A search without matches returns an empty array.
+        $this->getJson('/courses/search?search=does-not-exist')
+            ->assertOk()
+            ->assertJsonCount(0);
     }
 
     public function test_course_can_be_created_updated_and_deleted(): void
