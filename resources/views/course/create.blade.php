@@ -3,38 +3,29 @@
 @section('title', 'Create Course')
 
 @section('content')
-<h1>Create Course</h1>
-@include('partials.errors')
+<div class="mx-auto w-full max-w-2xl rounded-lg border border-gray-200 bg-white p-4 shadow-sm sm:p-6">
+    <h1 class="mb-4 text-2xl font-bold text-gray-900">Create Course</h1>
 
-<form method="POST" action="{{ route('courses.store') }}">
-    @csrf
+    @include('partials.errors')
 
-    <label for="name">Name</label>
-    <input id="name" name="name" type="text" value="{{ old('name', $course->name ?? '') }}" required>
+    <form method="POST" action="{{ route('courses.store') }}">
+        @csrf
 
-    <label for="description">Description</label>
-    <textarea id="description" name="description">{{ old('description', $course->description ?? '') }}</textarea>
+        <x-form-input name="name" label="Name" type="text" required />
+        <x-form-textarea name="description" label="Description" />
+        <x-form-input name="duration" label="Duration (weeks)" type="number" min="1" required />
+        <x-form-input name="fee" label="Fee" type="number" min="0" step="0.01" required />
+        <x-form-select name="difficulty" label="Difficulty" :options="['Easy', 'Medium', 'Hard']" required />
+        <input type="hidden" name="is_active" value="0">
+        <label for="is_active" class="mb-4 flex items-center gap-2 text-sm font-medium text-gray-700">
+            <input type="checkbox" id="is_active" name="is_active" value="1" class="size-4 rounded border-gray-300 text-blue-600 focus:ring-blue-500" {{ old('is_active', true) ? 'checked' : '' }}>
+            Active
+        </label>
 
-    <label for="duration">Duration (weeks)</label>
-    <input id="duration" name="duration" type="number" min="1" value="{{ old('duration', $course->duration ?? '') }}" required>
-
-    <label for="fee">Fee</label>
-    <input id="fee" name="fee" type="number" min="0" step="0.01" value="{{ old('fee', $course->fee ?? '') }}" required>
-
-    <label for="difficulty">Difficulty</label>
-    <select id="difficulty" name="difficulty" required>
-        @foreach (['Easy', 'Medium', 'Hard'] as $level)
-            <option value="{{ $level }}" {{ old('difficulty', $course->difficulty ?? '') === $level ? 'selected' : '' }}>{{ $level }}</option>
-        @endforeach
-    </select>
-
-    <input type="hidden" name="is_active" value="0">
-    <label for="is_active">
-        <input type="checkbox" id="is_active" name="is_active" value="1" {{ old('is_active', $course->is_active ?? true) ? 'checked' : '' }}>
-        Active
-    </label>
-
-    <button type="submit">Save Course</button>
-    <a href="{{ route('courses.index') }}">Cancel</a>
-</form>
+        <div class="mt-6 flex flex-wrap gap-3">
+            <button type="submit" class="inline-flex cursor-pointer items-center justify-center rounded-md bg-blue-600 px-4 py-2 text-sm font-semibold text-white hover:bg-blue-700">Save Course</button>
+            <a href="{{ route('courses.index') }}" class="inline-flex items-center justify-center rounded-md border border-gray-300 bg-white px-4 py-2 text-sm font-semibold text-gray-700 hover:bg-gray-100">Cancel</a>
+        </div>
+    </form>
+</div>
 @endsection

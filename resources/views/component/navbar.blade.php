@@ -10,7 +10,7 @@
         <a href="{{ route('students.index') }}">Students</a>
 
         <form action="{{ route('logout') }}" method="POST">
-            @csrf
+            @csrf            
             <button type="submit">Logout</button>
         </form>
     @endauth
